@@ -497,6 +497,9 @@
                 <div class="timer" id="timer">30</div>
                 <button class="start-timer-btn" id="startTimerBtn" onclick="startTimerManually()">▶ Start Timer</button>
                 <button class="pause-btn" id="pauseBtn" onclick="togglePause()" style="display: none;">⏸ Pause</button>
+                  <!-- <div class="buttons"> -->
+                    <button id="nextBtn" onclick="nextQuestion()" style="display: none;">Next Question</button>
+                <!-- </div> -->
             </div>
 
             <!-- Quiz Container -->
@@ -505,9 +508,7 @@
                 <div class="question-counter" id="questionCounter"></div>
                 <div class="question" id="question"></div>
                 <div class="options" id="options"></div>
-                <div class="buttons">
-                    <button id="nextBtn" onclick="nextQuestion()" style="display: none;">Next Question</button>
-                </div>
+              
             </div>
 
             <!-- Results -->
