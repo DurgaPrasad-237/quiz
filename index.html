@@ -57,17 +57,40 @@
             background: rgba(255, 255, 255, 0.3);
         }
 
-        /* Scoreboard - Fixed at top */
         .scoreboard {
-            display: none;
-            background: #f8f9fa;
-            padding: 15px;
-            border-bottom: 2px solid #e0e0e0;
-        }
+    display: none;
+    background: #f8f9fa;
+    padding: 12px 20px;
+    border-bottom: 2px solid #e0e0e0;
+}
 
-        .scoreboard.active {
-            display: block;
-        }
+.scoreboard.active {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+}
+
+.scoreboard .team-card {
+    padding: 10px 15px;
+    min-width: 140px;
+}
+
+.scoreboard .team-score {
+    font-size: 1.8em;
+}
+
+.scoreboard .timer {
+    font-size: 1.8em;
+    padding: 10px 20px;
+    min-width: 90px;
+}
+.scoreboard button {
+    padding: 10px 16px;
+    font-size: 0.9em;
+}
+
+
 
         .teams-container {
             display: grid;
@@ -75,6 +98,7 @@
             gap: 15px;
             max-width: 600px;
             margin: 0 auto;
+            /* border:2px solid red; */
         }
 
         .team-card {
@@ -141,11 +165,10 @@
         }
 
         /* Timer and Controls */
-        .timer-controls {
-            display: none;
-            text-align: center;
-            margin-bottom: 15px;
-        }
+     .teams-container {
+    display: flex;
+    gap: 15px;
+}
 
         .timer-controls.active {
             display: flex;
@@ -174,6 +197,17 @@
         .timer.paused {
             background: linear-gradient(135deg, #ffa500 0%, #ff8c00 100%);
         }
+
+        .timer-controls {
+    display: none;
+    align-items: center;
+    gap: 12px;
+}
+
+.timer-controls.active {
+    display: flex;
+}
+
 
         @keyframes pulse {
             0%, 100% { transform: scale(1); }
@@ -438,6 +472,32 @@
             .final-scores {
                 grid-template-columns: 1fr;
             }
+
+            .scoreboard.active {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+    }
+
+    .teams-container {
+        justify-content: center;
+    }
+
+    .timer-controls {
+        justify-content: center;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+    .scoreboard .timer {
+        font-size: 1.6em;
+        padding: 10px 18px;
+    }
+
+    .scoreboard button {
+        padding: 10px 14px;
+        font-size: 0.85em;
+    }
         }
 
         @media (max-width: 480px) {
@@ -467,6 +527,36 @@
                 padding: 10px 20px;
                 font-size: 0.95em;
             }
+                .teams-container {
+        flex-direction: row;
+        align-items: stretch;
+        gap: 8px;
+    }
+
+    .scoreboard .team-card {
+        min-width: unset;
+        padding: 8px 12px;
+    }
+
+    .scoreboard .team-score {
+        font-size: 1.6em;
+    }
+
+    .timer-controls {
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .scoreboard .timer {
+        font-size: 1.5em;
+        min-width: 80px;
+    }
+
+    .scoreboard button {
+        width: 100%;
+        font-size: 0.9em;
+    }
+
         }
     </style>
 </head>
@@ -481,7 +571,19 @@
         <!-- Scoreboard - Fixed at top -->
         <div class="scoreboard" id="scoreboard">
             <div class="teams-container" id="teamsContainer"></div>
+
+             <!-- Timer and Controls -->
+            <div class="timer-controls" id="timerControls">
+                <div class="timer" id="timer">30</div>
+                <button class="start-timer-btn" id="startTimerBtn" onclick="startTimerManually()">▶ Start Timer</button>
+                <button class="pause-btn" id="pauseBtn" onclick="togglePause()" style="display: none;">⏸ Pause</button>
+                  <!-- <div class="buttons"> -->
+                    <button id="nextBtn" onclick="nextQuestion()" style="display: none;">Next Question</button>
+                <!-- </div> -->
+            </div>
         </div>
+
+         
 
         <div class="content-area">
             <!-- Setup Screen -->
@@ -492,15 +594,7 @@
                 <button class="danger" onclick="clearAllData()">Clear All Data</button>
             </div>
 
-            <!-- Timer and Controls -->
-            <div class="timer-controls" id="timerControls">
-                <div class="timer" id="timer">30</div>
-                <button class="start-timer-btn" id="startTimerBtn" onclick="startTimerManually()">▶ Start Timer</button>
-                <button class="pause-btn" id="pauseBtn" onclick="togglePause()" style="display: none;">⏸ Pause</button>
-                  <!-- <div class="buttons"> -->
-                    <button id="nextBtn" onclick="nextQuestion()" style="display: none;">Next Question</button>
-                <!-- </div> -->
-            </div>
+          
 
             <!-- Quiz Container -->
             <div class="quiz-container" id="quizContainer">
@@ -536,7 +630,8 @@
             answerSelected: false,
             inBonusRound: false,
             isPaused: false,
-            timerStarted: false
+            timerStarted: false,
+              secondChance: false 
         };
 
 
@@ -706,6 +801,7 @@ function playBeep(frequency = 800, duration = 0.15) {
         }
 
         function loadQuestion() {
+            gameState.secondChance = false;
             if (!quizData || gameState.currentQuestionIndex >= quizData.questions.length) {
                 // All regular questions done, start bonus round
                 gameState.inBonusRound = true;
@@ -1040,35 +1136,70 @@ function assignBonusPoint(teamIndex) {
             }, 2000);
         }
 
-        function timeUp() {
-            playBeep(300, 0.5);
-            gameState.answerSelected = true;
-            
-            // Hide controls
-            document.getElementById('startTimerBtn').style.display = 'none';
-            document.getElementById('pauseBtn').style.display = 'none';
+    function timeUp() {
+    playBeep(300, 0.5);
+    gameState.answerSelected = true;
+    clearInterval(gameState.timerInterval);
 
-            const question = gameState.inBonusRound ? quizData.bonusQuestion : quizData.questions[gameState.currentQuestionIndex];
-            const options = document.querySelectorAll('.option');
-            
-            options.forEach(opt => opt.classList.add('disabled'));
-            
-            if (!gameState.inBonusRound) {
-                options[question.correct].classList.add('correct');
-            }
+    const options = document.querySelectorAll('.option');
+    options.forEach(opt => opt.classList.add('disabled'));
 
-            alert('Time\'s up! No points awarded.');
-            
-            saveGameState();
+    // ❌ Bonus round → end directly
+    if (gameState.inBonusRound) {
+        setTimeout(showResults, 800);
+        return;
+    }
 
-            setTimeout(() => {
-                if (gameState.inBonusRound) {
-                    document.getElementById('nextBtn').textContent = 'View Results';
-                    document.getElementById('nextBtn').onclick = showResults;
-                }
-                document.getElementById('nextBtn').style.display = 'inline-block';
-            }, 1000);
-        }
+    // 🔁 FIRST TIME TIME-UP → SHOW SECOND CHANCE DIALOG
+    if (!gameState.secondChance) {
+        gameState.secondChance = true;
+
+        // Switch team
+        gameState.currentTeamIndex =
+            (gameState.currentTeamIndex + 1) % gameState.numTeams;
+
+        // Update dialog text
+        document.getElementById('secondChanceText').textContent =
+            `${gameState.teams[gameState.currentTeamIndex].name} gets 15 seconds`;
+
+        // Show dialog
+        document.getElementById('secondChanceDialog').style.display = 'flex';
+        saveGameState();
+        return;
+    }
+
+    // ❌ Second team also failed → move on
+    gameState.secondChance = false;
+    saveGameState();
+
+    setTimeout(() => {
+        document.getElementById('nextBtn').style.display = 'inline-block';
+    }, 500);
+}
+
+function startSecondChance() {
+    document.getElementById('secondChanceDialog').style.display = 'none';
+
+    gameState.answerSelected = false;
+    gameState.timerStarted = true;
+    gameState.timeLeft = 15;
+
+    // Update banner
+    document.getElementById('currentTeamBanner').textContent =
+        `${gameState.teams[gameState.currentTeamIndex].name}'s Turn (Second Chance)`;
+
+    // Unlock options
+    const options = document.querySelectorAll('.option');
+    options.forEach(opt => {
+        opt.classList.remove('disabled');
+        opt.classList.remove('locked');
+    });
+
+    startTimer();
+    updateScoreboard();
+    saveGameState();
+}
+
 
         // function nextQuestion() {
         //     // Move to next team
@@ -1179,6 +1310,35 @@ function assignBonusPoint(teamIndex) {
     <h3 style="margin-bottom: 20px;">Which team answered?</h3>
     <button onclick="assignBonusPoint(0)" style="margin: 10px;">Team 1</button>
     <button onclick="assignBonusPoint(1)" style="margin: 10px;">Team 2</button>
+  </div>
+</div>
+
+
+
+
+
+<!-- Second Chance Dialog -->
+<div id="secondChanceDialog" style="
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.6);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+">
+  <div style="
+    background: white;
+    padding: 25px;
+    border-radius: 15px;
+    text-align: center;
+    width: 90%;
+    max-width: 320px;
+  ">
+    <h3 id="secondChanceText" style="margin-bottom: 20px;">
+      Second chance
+    </h3>
+    <button onclick="startSecondChance()">▶ Start 15s Timer</button>
   </div>
 </div>
 
