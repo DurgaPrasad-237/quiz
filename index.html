@@ -1,0 +1,1185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Team Quiz Challenge</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            height: 100vh;
+            overflow: hidden;
+            padding: 10px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .header {
+            text-align: center;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 15px 15px 0 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header h1 {
+            font-size: 1.8em;
+            margin: 0;
+            flex: 1;
+        }
+
+        .header .restart-btn {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 8px 15px;
+            font-size: 0.9em;
+            border: 2px solid white;
+        }
+
+        .header .restart-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        /* Scoreboard - Fixed at top */
+        .scoreboard {
+            display: none;
+            background: #f8f9fa;
+            padding: 15px;
+            border-bottom: 2px solid #e0e0e0;
+        }
+
+        .scoreboard.active {
+            display: block;
+        }
+
+        .teams-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .team-card {
+            background: white;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            border: 3px solid #e0e0e0;
+            transition: all 0.3s ease;
+        }
+
+        .team-card.active-team {
+            border-color: #667eea;
+            background: #e8e9ff;
+            box-shadow: 0 0 15px rgba(102, 126, 234, 0.3);
+        }
+
+        .team-card .team-name {
+            font-weight: bold;
+            font-size: 1.1em;
+            color: #333;
+            margin-bottom: 8px;
+        }
+
+        .team-card .team-score {
+            font-size: 2.5em;
+            color: #667eea;
+            font-weight: bold;
+        }
+
+        /* Main Content Area */
+        .content-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            padding: 20px;
+        }
+
+        /* Setup Screen */
+        .setup-screen {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            height: 100%;
+            text-align: center;
+        }
+
+        .setup-screen.hide {
+            display: none;
+        }
+
+        .setup-screen h2 {
+            font-size: 2em;
+            color: #667eea;
+            margin-bottom: 30px;
+        }
+
+        .setup-screen button {
+            padding: 15px 40px;
+            font-size: 1.3em;
+            margin: 10px;
+        }
+
+        /* Timer and Controls */
+        .timer-controls {
+            display: none;
+            text-align: center;
+            margin-bottom: 15px;
+        }
+
+        .timer-controls.active {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .timer {
+            display: inline-block;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px 30px;
+            border-radius: 15px;
+            font-size: 2.5em;
+            font-weight: bold;
+            min-width: 120px;
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4);
+        }
+
+        .timer.warning {
+            background: linear-gradient(135deg, #ff6b6b 0%, #ee5a24 100%);
+            animation: pulse 1s infinite;
+        }
+
+        .timer.paused {
+            background: linear-gradient(135deg, #ffa500 0%, #ff8c00 100%);
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        .pause-btn, .start-timer-btn {
+            background: #ffa500;
+            padding: 15px 25px;
+            font-size: 1.1em;
+        }
+
+        .pause-btn:hover, .start-timer-btn:hover {
+            background: #ff8c00;
+        }
+
+        .pause-btn.paused {
+            background: #4caf50;
+        }
+
+        .pause-btn.paused:hover {
+            background: #45a049;
+        }
+
+        .start-timer-btn {
+            background: #4caf50;
+        }
+
+        .start-timer-btn:hover {
+            background: #45a049;
+        }
+
+        /* Quiz Container */
+        .quiz-container {
+            display: none;
+            flex: 1;
+            overflow-y: auto;
+        }
+
+        .quiz-container.active {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .current-team-banner {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 12px;
+            border-radius: 10px;
+            text-align: center;
+            font-size: 1.2em;
+            font-weight: bold;
+            margin-bottom: 15px;
+        }
+
+        .question-counter {
+            background: #f0f0f0;
+            padding: 8px 15px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            text-align: center;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .question {
+            font-size: 1.2em;
+            margin-bottom: 20px;
+            color: #333;
+            line-height: 1.5;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-bottom: 20px;
+            flex: 1;
+        }
+
+        .option {
+            background: #f8f9fa;
+            border: 2px solid #e0e0e0;
+            padding: 12px 15px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 1em;
+        }
+
+        .option:hover {
+            background: #e8e9ff;
+            border-color: #667eea;
+            transform: translateX(5px);
+        }
+
+        .option.correct {
+            background: #4caf50;
+            color: white;
+            border-color: #4caf50;
+        }
+
+        .option.incorrect {
+            background: #f44336;
+            color: white;
+            border-color: #f44336;
+        }
+
+        .option.disabled {
+            pointer-events: none;
+            opacity: 0.6;
+        }
+
+        .option.locked {
+            pointer-events: none;
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .buttons {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            flex-wrap: wrap;
+            padding: 10px 0;
+        }
+
+        button {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 10px;
+            font-size: 1em;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: bold;
+        }
+
+        button:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        button.danger {
+            background: #f44336;
+        }
+
+        button.danger:hover {
+            background: #da190b;
+        }
+
+        /* Results */
+        .results {
+            display: none;
+            text-align: center;
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .results.active {
+            display: block;
+        }
+
+        .results h2 {
+            color: #667eea;
+            font-size: 2em;
+            margin-bottom: 20px;
+        }
+
+        .winner-announcement {
+            background: linear-gradient(135deg, #FFD700 0%, #FFA500 100%);
+            padding: 25px;
+            border-radius: 15px;
+            margin-bottom: 25px;
+            color: white;
+            font-size: 1.8em;
+            font-weight: bold;
+        }
+
+        .final-scores {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 25px;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .final-team-card {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            border: 3px solid #e0e0e0;
+        }
+
+        .final-team-card.winner {
+            border-color: #FFD700;
+            background: linear-gradient(135deg, #fff9e6 0%, #ffe6b3 100%);
+        }
+
+        .final-team-card .team-name {
+            font-size: 1.3em;
+            font-weight: bold;
+            margin-bottom: 10px;
+            color: #333;
+        }
+
+        .final-team-card .team-score {
+            font-size: 2.5em;
+            color: #667eea;
+            font-weight: bold;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 1.4em;
+            }
+
+            .timer {
+                font-size: 2em;
+                padding: 12px 25px;
+                min-width: 100px;
+            }
+
+            .pause-btn, .start-timer-btn {
+                padding: 12px 20px;
+                font-size: 1em;
+            }
+
+            .question {
+                font-size: 1.1em;
+                padding: 12px;
+            }
+
+            .option {
+                padding: 10px 12px;
+                font-size: 0.95em;
+            }
+
+            .team-card .team-score {
+                font-size: 2em;
+            }
+
+            .winner-announcement {
+                font-size: 1.4em;
+                padding: 20px;
+            }
+
+            .final-scores {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 480px) {
+            body {
+                padding: 5px;
+            }
+
+            .content-area {
+                padding: 10px;
+            }
+
+            .header h1 {
+                font-size: 1.2em;
+            }
+
+            .timer {
+                font-size: 1.8em;
+                padding: 10px 20px;
+            }
+
+            .teams-container {
+                grid-template-columns: 1fr;
+                gap: 10px;
+            }
+
+            button {
+                padding: 10px 20px;
+                font-size: 0.95em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div style="width: 100px;"></div>
+            <h1>🎯 Team Quiz Challenge</h1>
+            <button class="restart-btn" onclick="restartGameMidway()" id="restartBtn" style="display: none;">🔄 Restart</button>
+        </div>
+
+        <!-- Scoreboard - Fixed at top -->
+        <div class="scoreboard" id="scoreboard">
+            <div class="teams-container" id="teamsContainer"></div>
+        </div>
+
+        <div class="content-area">
+            <!-- Setup Screen -->
+            <div class="setup-screen" id="setupScreen">
+                <h2>Ready to Start?</h2>
+                <p style="font-size: 1.2em; color: #666; margin-bottom: 30px;">2 Teams • 14 Questions + 1 Bonus</p>
+                <button onclick="startGame()">Start Game</button>
+                <button class="danger" onclick="clearAllData()">Clear All Data</button>
+            </div>
+
+            <!-- Timer and Controls -->
+            <div class="timer-controls" id="timerControls">
+                <div class="timer" id="timer">30</div>
+                <button class="start-timer-btn" id="startTimerBtn" onclick="startTimerManually()">▶ Start Timer</button>
+                <button class="pause-btn" id="pauseBtn" onclick="togglePause()" style="display: none;">⏸ Pause</button>
+            </div>
+
+            <!-- Quiz Container -->
+            <div class="quiz-container" id="quizContainer">
+                <div class="current-team-banner" id="currentTeamBanner"></div>
+                <div class="question-counter" id="questionCounter"></div>
+                <div class="question" id="question"></div>
+                <div class="options" id="options"></div>
+                <div class="buttons">
+                    <button id="nextBtn" onclick="nextQuestion()" style="display: none;">Next Question</button>
+                </div>
+            </div>
+
+            <!-- Results -->
+            <div class="results" id="results">
+                <h2>🎉 Quiz Completed!</h2>
+                <div class="winner-announcement" id="winnerAnnouncement"></div>
+                <div class="final-scores" id="finalScores"></div>
+                <button onclick="restartGame()">Play Again</button>
+                <button class="danger" onclick="clearAllData()">Clear All Data</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let quizData = null;
+        let bonusAnswerWasCorrect = false;
+
+        let gameState = {
+            numTeams: 2,
+            teams: [],
+            currentQuestionIndex: 0,
+            currentTeamIndex: 0,
+            timeLeft: 30,
+            timerInterval: null,
+            answerSelected: false,
+            inBonusRound: false,
+            isPaused: false,
+            timerStarted: false
+        };
+
+
+
+        let audioCtx = null;
+
+function initAudio() {
+    if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+}
+
+function playBeep(frequency = 800, duration = 0.15) {
+    if (!audioCtx) return;
+
+    const oscillator = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+
+    oscillator.type = 'sine';
+    oscillator.frequency.value = frequency;
+
+    oscillator.connect(gain);
+    gain.connect(audioCtx.destination);
+
+    oscillator.start();
+    gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(
+        0.001,
+        audioCtx.currentTime + duration
+    );
+
+    oscillator.stop(audioCtx.currentTime + duration);
+}
+
+
+
+        function getTeamIndexByQuestion() {
+    return gameState.currentQuestionIndex % gameState.numTeams;
+}
+
+
+        // Load quiz data from JSON file
+        async function loadQuizData() {
+            try {
+                const response = await fetch('questions.json');
+                const data = await response.json();
+                quizData = data.quiz;
+            } catch (error) {
+                console.error('Error loading quiz data:', error);
+                alert('Failed to load quiz questions. Please make sure questions.json is in the same directory.');
+            }
+        }
+
+        // Load game state from localStorage
+        function loadGameState() {
+            const saved = localStorage.getItem('teamQuizState');
+            if (saved) {
+                gameState = JSON.parse(saved);
+                return true;
+            }
+            return false;
+        }
+
+        // Save game state to localStorage
+        function saveGameState() {
+            localStorage.setItem('teamQuizState', JSON.stringify(gameState));
+        }
+
+        // Initialize on page load
+        window.onload = async function() {
+            await loadQuizData();
+            
+            if (loadGameState() && gameState.teams.length > 0) {
+                // Resume existing game
+                document.getElementById('setupScreen').classList.add('hide');
+                document.getElementById('scoreboard').classList.add('active');
+                document.getElementById('restartBtn').style.display = 'inline-block';
+                updateScoreboard();
+                
+                if (gameState.inBonusRound) {
+                    document.getElementById('quizContainer').classList.add('active');
+                    document.getElementById('timerControls').classList.add('active');
+                    loadBonusQuestion();
+                } else if (gameState.currentQuestionIndex < quizData.questions.length) {
+                    document.getElementById('quizContainer').classList.add('active');
+                    document.getElementById('timerControls').classList.add('active');
+                    loadQuestion();
+                } else {
+                    showResults();
+                }
+            }
+        };
+
+        function startGame() {
+            gameState.numTeams = 2;
+            gameState.teams = [
+                { name: 'Team 1', score: 0 },
+                { name: 'Team 2', score: 0 }
+            ];
+
+            gameState.currentQuestionIndex = 0;
+            gameState.currentTeamIndex = 0;
+            gameState.isPaused = false;
+            gameState.timerStarted = false;
+            
+            saveGameState();
+
+            document.getElementById('setupScreen').classList.add('hide');
+            document.getElementById('scoreboard').classList.add('active');
+            document.getElementById('quizContainer').classList.add('active');
+            document.getElementById('timerControls').classList.add('active');
+            document.getElementById('restartBtn').style.display = 'inline-block';
+            
+            updateScoreboard();
+            loadQuestion();
+        }
+
+        function updateScoreboard() {
+            const container = document.getElementById('teamsContainer');
+            container.innerHTML = '';
+
+            gameState.teams.forEach((team, index) => {
+                const card = document.createElement('div');
+                card.className = 'team-card';
+                if (index === gameState.currentTeamIndex && !gameState.inBonusRound) {
+                    card.classList.add('active-team');
+                }
+                card.innerHTML = `
+                    <div class="team-name">${team.name}</div>
+                    <div class="team-score">${team.score}</div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function startTimerManually() {
+       
+
+            gameState.timerStarted = true;
+            document.getElementById('startTimerBtn').style.display = 'none';
+            document.getElementById('pauseBtn').style.display = 'inline-block';
+            
+            // Enable answer options
+            const options = document.querySelectorAll('.option');
+            options.forEach(opt => opt.classList.remove('locked'));
+            
+            startTimer();
+                 initAudio();
+        }
+
+        function togglePause() {
+            gameState.isPaused = !gameState.isPaused;
+            const pauseBtn = document.getElementById('pauseBtn');
+            const timerElement = document.getElementById('timer');
+            
+            if (gameState.isPaused) {
+                clearInterval(gameState.timerInterval);
+                pauseBtn.textContent = '▶ Resume';
+                pauseBtn.classList.add('paused');
+                timerElement.classList.add('paused');
+            } else {
+                pauseBtn.textContent = '⏸ Pause';
+                pauseBtn.classList.remove('paused');
+                timerElement.classList.remove('paused');
+                startTimer();
+            }
+        }
+
+        function loadQuestion() {
+            if (!quizData || gameState.currentQuestionIndex >= quizData.questions.length) {
+                // All regular questions done, start bonus round
+                gameState.inBonusRound = true;
+                saveGameState();
+                loadBonusQuestion();
+                return;
+            }
+
+            const question = quizData.questions[gameState.currentQuestionIndex];
+          gameState.currentTeamIndex = getTeamIndexByQuestion();
+const currentTeam = gameState.teams[gameState.currentTeamIndex];
+
+            
+            gameState.answerSelected = false;
+            gameState.timeLeft = 30;
+            gameState.isPaused = false;
+            gameState.timerStarted = false;
+
+            // Reset buttons
+            document.getElementById('startTimerBtn').style.display = 'inline-block';
+            document.getElementById('pauseBtn').style.display = 'none';
+            const pauseBtn = document.getElementById('pauseBtn');
+            pauseBtn.textContent = '⏸ Pause';
+            pauseBtn.classList.remove('paused');
+
+            // Update UI
+            document.getElementById('currentTeamBanner').textContent = 
+                `${currentTeam.name}'s Turn`;
+            
+            document.getElementById('questionCounter').textContent = 
+                `Question ${gameState.currentQuestionIndex + 1} of ${quizData.questions.length}`;
+
+            document.getElementById('question').textContent = question.question;
+
+            // Create options (locked until timer starts)
+            const optionsContainer = document.getElementById('options');
+            optionsContainer.innerHTML = '';
+
+            question.options.forEach((option, index) => {
+                const optionDiv = document.createElement('div');
+                optionDiv.className = 'option locked';
+                optionDiv.textContent = option;
+                optionDiv.onclick = () => selectAnswer(index);
+                optionsContainer.appendChild(optionDiv);
+            });
+
+            document.getElementById('nextBtn').style.display = 'none';
+
+            updateScoreboard();
+            updateTimerDisplay();
+            saveGameState();
+        }
+
+        // function loadBonusQuestion() {
+        //     if (!quizData || !quizData.bonusQuestion) {
+        //         showResults();
+        //         return;
+        //     }
+
+        //     const question = quizData.bonusQuestion;
+            
+        //     gameState.answerSelected = false;
+        //     gameState.timeLeft = 30;
+        //     gameState.isPaused = false;
+        //     gameState.timerStarted = false;
+
+        //     // Reset buttons
+        //     document.getElementById('startTimerBtn').style.display = 'inline-block';
+        //     document.getElementById('pauseBtn').style.display = 'none';
+        //     const pauseBtn = document.getElementById('pauseBtn');
+        //     pauseBtn.textContent = '⏸ Pause';
+        //     pauseBtn.classList.remove('paused');
+
+        //     // Update UI for bonus round
+        //     document.getElementById('currentTeamBanner').innerHTML = 
+        //         `🌟 BONUS ROUND - Any Team Can Answer! 🌟`;
+            
+        //     document.getElementById('questionCounter').textContent = 
+        //         `BONUS QUESTION - Final Point!`;
+
+        //     document.getElementById('question').textContent = question.question;
+
+        //     // Create team selection buttons
+        //     const optionsContainer = document.getElementById('options');
+        //     optionsContainer.innerHTML = '<div style="text-align: center; margin-bottom: 15px; font-weight: bold; font-size: 1.1em; color: #667eea;">Which team is answering?</div>';
+
+        //     const teamButtonsDiv = document.createElement('div');
+        //     teamButtonsDiv.style.display = 'flex';
+        //     teamButtonsDiv.style.gap = '10px';
+        //     teamButtonsDiv.style.justifyContent = 'center';
+        //     teamButtonsDiv.style.marginBottom = '15px';
+
+        //     gameState.teams.forEach((team, index) => {
+        //         const teamBtn = document.createElement('button');
+        //         teamBtn.textContent = team.name;
+        //         teamBtn.onclick = () => selectBonusTeam(index);
+        //         teamBtn.style.flex = '1';
+        //         teamBtn.style.maxWidth = '200px';
+        //         teamButtonsDiv.appendChild(teamBtn);
+        //     });
+
+        //     optionsContainer.appendChild(teamButtonsDiv);
+
+        //     // Add answer options container (hidden initially)
+        //     const answerOptionsDiv = document.createElement('div');
+        //     answerOptionsDiv.id = 'bonusAnswerOptions';
+        //     answerOptionsDiv.style.display = 'none';
+        //     optionsContainer.appendChild(answerOptionsDiv);
+
+        //     document.getElementById('nextBtn').style.display = 'none';
+
+        //     updateTimerDisplay();
+        //     saveGameState();
+        // }
+
+        function loadBonusQuestion() {
+    const question = quizData.bonusQuestion;
+
+    gameState.answerSelected = false;
+    gameState.timeLeft = 30;
+    gameState.isPaused = false;
+    gameState.timerStarted = false;
+
+    document.getElementById('currentTeamBanner').innerHTML =
+        `🔥 BONUS ROUND – FIRST CLICK WINS 🔥`;
+
+    document.getElementById('questionCounter').textContent =
+        `BONUS QUESTION`;
+
+    document.getElementById('question').textContent = question.question;
+
+    // Reset controls
+    document.getElementById('startTimerBtn').style.display = 'inline-block';
+    document.getElementById('pauseBtn').style.display = 'none';
+
+    const optionsContainer = document.getElementById('options');
+    optionsContainer.innerHTML = '';
+
+    // Show options immediately (locked until timer starts)
+    question.options.forEach((option, index) => {
+        const optionDiv = document.createElement('div');
+        optionDiv.className = 'option locked';
+        optionDiv.textContent = option;
+        optionDiv.onclick = () => bonusOptionClicked(index);
+        optionsContainer.appendChild(optionDiv);
+    });
+
+    document.getElementById('nextBtn').style.display = 'none';
+
+    updateTimerDisplay();
+    saveGameState();
+}
+
+
+function bonusOptionClicked(selectedIndex) {
+    if (gameState.answerSelected || !gameState.timerStarted) return;
+
+    gameState.answerSelected = true;
+    clearInterval(gameState.timerInterval);
+
+    const question = quizData.bonusQuestion;
+    const options = document.querySelectorAll('.option');
+    options.forEach(o => o.classList.add('disabled'));
+
+    // Mark correct / incorrect
+    if (selectedIndex === question.correct) {
+        options[selectedIndex].classList.add('correct');
+        bonusAnswerWasCorrect = true;
+    } else {
+        options[selectedIndex].classList.add('incorrect');
+        options[question.correct].classList.add('correct');
+        bonusAnswerWasCorrect = false;
+    }
+
+    // SHOW TEAM SELECTION DIALOG
+    document.getElementById('bonusTeamDialog').style.display = 'flex';
+}
+
+function assignBonusPoint(teamIndex) {
+    document.getElementById('bonusTeamDialog').style.display = 'none';
+
+    if (bonusAnswerWasCorrect) {
+        gameState.teams[teamIndex].score++;
+        updateScoreboard();
+    }
+
+    saveGameState();
+    setTimeout(showResults, 800);
+}
+
+
+
+        // function selectBonusTeam(teamIndex) {
+        //     // Store which team is answering
+        //     gameState.bonusAnsweringTeam = teamIndex;
+
+        //     // Show the answer options (locked until timer starts)
+        //     const question = quizData.bonusQuestion;
+        //     const answerOptionsDiv = document.getElementById('bonusAnswerOptions');
+        //     answerOptionsDiv.style.display = 'block';
+        //     answerOptionsDiv.innerHTML = '<div style="text-align: center; margin-bottom: 15px; font-weight: bold; font-size: 1.1em; color: #333;">' + gameState.teams[teamIndex].name + ' - Select your answer:</div>';
+
+        //     question.options.forEach((option, index) => {
+        //         const optionDiv = document.createElement('div');
+        //         optionDiv.className = 'option locked';
+        //         optionDiv.textContent = option;
+        //         optionDiv.onclick = () => selectBonusAnswer(index);
+        //         answerOptionsDiv.appendChild(optionDiv);
+        //     });
+
+        //     // Disable team selection buttons
+        //     const teamButtons = document.querySelectorAll('#options button');
+        //     teamButtons.forEach(btn => btn.disabled = true);
+        // }
+
+        // function selectBonusAnswer(selectedIndex) {
+        //     if (gameState.answerSelected || !gameState.timerStarted) return;
+
+        //     clearInterval(gameState.timerInterval);
+        //     gameState.answerSelected = true;
+
+        //     // Hide controls
+        //     document.getElementById('startTimerBtn').style.display = 'none';
+        //     document.getElementById('pauseBtn').style.display = 'none';
+
+        //     const question = quizData.bonusQuestion;
+        //     const options = document.querySelectorAll('#bonusAnswerOptions .option');
+            
+        //     options.forEach(opt => opt.classList.add('disabled'));
+
+        //     // Show correct/incorrect
+        //     options[selectedIndex].classList.add(
+        //         selectedIndex === question.correct ? 'correct' : 'incorrect'
+        //     );
+            
+        //     if (selectedIndex !== question.correct) {
+        //         options[question.correct].classList.add('correct');
+        //     } else {
+        //         // Correct answer - add point to the team that answered
+        //         gameState.teams[gameState.bonusAnsweringTeam].score++;
+        //         updateScoreboard();
+        //     }
+
+        //     saveGameState();
+
+        //     // Show next button after 2 seconds
+        //     setTimeout(() => {
+        //         document.getElementById('nextBtn').textContent = 'View Results';
+        //         document.getElementById('nextBtn').style.display = 'inline-block';
+        //         document.getElementById('nextBtn').onclick = showResults;
+        //     }, 2000);
+        // }
+
+       function startTimer() {
+    clearInterval(gameState.timerInterval);
+
+    updateTimerDisplay();
+
+    gameState.timerInterval = setInterval(() => {
+        if (gameState.isPaused) return;
+
+        gameState.timeLeft--;
+        updateTimerDisplay();
+
+        // 🔔 Beep during last 5 seconds
+        if (
+            gameState.timerStarted &&
+            gameState.timeLeft <= 5 &&
+            gameState.timeLeft > 0
+        ) {
+            playBeep(900, 0.12); // tick sound
+        }
+
+        // ⏰ Time up
+        if (gameState.timeLeft <= 0) {
+            clearInterval(gameState.timerInterval);
+
+            playBeep(300, 0.5); // time-up sound
+
+            if (!gameState.answerSelected) {
+                timeUp();
+            }
+        }
+    }, 1000);
+}
+
+
+        function updateTimerDisplay() {
+            const timerElement = document.getElementById('timer');
+            timerElement.textContent = gameState.timeLeft;
+            
+            if (gameState.timeLeft <= 10 && !gameState.isPaused && gameState.timerStarted) {
+                timerElement.classList.add('warning');
+            } else if (!gameState.isPaused) {
+                timerElement.classList.remove('warning');
+            }
+        }
+
+        function selectAnswer(selectedIndex) {
+            if (gameState.answerSelected || !gameState.timerStarted) return;
+
+            clearInterval(gameState.timerInterval);
+            gameState.answerSelected = true;
+
+            // Hide controls
+            document.getElementById('startTimerBtn').style.display = 'none';
+            document.getElementById('pauseBtn').style.display = 'none';
+
+            const question = quizData.questions[gameState.currentQuestionIndex];
+            const options = document.querySelectorAll('.option');
+            
+            options.forEach(opt => opt.classList.add('disabled'));
+
+            // Show correct/incorrect
+            options[selectedIndex].classList.add(
+                selectedIndex === question.correct ? 'correct' : 'incorrect'
+            );
+            
+            if (selectedIndex !== question.correct) {
+                options[question.correct].classList.add('correct');
+            } else {
+                // Correct answer - add point
+                gameState.teams[gameState.currentTeamIndex].score++;
+                updateScoreboard();
+            }
+
+            saveGameState();
+
+            // Show next button after 2 seconds
+            setTimeout(() => {
+                document.getElementById('nextBtn').style.display = 'inline-block';
+            }, 2000);
+        }
+
+        function timeUp() {
+            playBeep(300, 0.5);
+            gameState.answerSelected = true;
+            
+            // Hide controls
+            document.getElementById('startTimerBtn').style.display = 'none';
+            document.getElementById('pauseBtn').style.display = 'none';
+
+            const question = gameState.inBonusRound ? quizData.bonusQuestion : quizData.questions[gameState.currentQuestionIndex];
+            const options = document.querySelectorAll('.option');
+            
+            options.forEach(opt => opt.classList.add('disabled'));
+            
+            if (!gameState.inBonusRound) {
+                options[question.correct].classList.add('correct');
+            }
+
+            alert('Time\'s up! No points awarded.');
+            
+            saveGameState();
+
+            setTimeout(() => {
+                if (gameState.inBonusRound) {
+                    document.getElementById('nextBtn').textContent = 'View Results';
+                    document.getElementById('nextBtn').onclick = showResults;
+                }
+                document.getElementById('nextBtn').style.display = 'inline-block';
+            }, 1000);
+        }
+
+        // function nextQuestion() {
+        //     // Move to next team
+        //     gameState.currentTeamIndex = (gameState.currentTeamIndex + 1) % gameState.numTeams;
+            
+        //     // If back to first team, move to next question
+        //     if (gameState.currentTeamIndex === 0) {
+        //         gameState.currentQuestionIndex++;
+        //     }
+
+        //     saveGameState();
+        //     loadQuestion();
+        // }
+        function nextQuestion() {
+    gameState.currentQuestionIndex++;
+
+    // If normal questions finished → bonus
+    if (gameState.currentQuestionIndex >= quizData.questions.length) {
+        gameState.inBonusRound = true;
+        saveGameState();
+        loadBonusQuestion();
+        return;
+    }
+
+    saveGameState();
+    loadQuestion();
+}
+
+
+        function showResults() {
+            clearInterval(gameState.timerInterval);
+            
+            document.getElementById('scoreboard').classList.remove('active');
+            document.getElementById('timerControls').classList.remove('active');
+            document.getElementById('quizContainer').classList.remove('active');
+            document.getElementById('results').classList.add('active');
+            document.getElementById('restartBtn').style.display = 'none';
+
+            // Find winner
+            let maxScore = Math.max(...gameState.teams.map(t => t.score));
+            let winners = gameState.teams.filter(t => t.score === maxScore);
+
+            if (winners.length === 1) {
+                document.getElementById('winnerAnnouncement').textContent = 
+                    `🏆 ${winners[0].name} Wins with ${maxScore} points!`;
+            } else {
+                document.getElementById('winnerAnnouncement').textContent = 
+                    `🏆 It's a Tie! ${winners.map(w => w.name).join(' & ')}`;
+            }
+
+            // Show final scores
+            const finalScores = document.getElementById('finalScores');
+            finalScores.innerHTML = '';
+
+            gameState.teams
+                .sort((a, b) => b.score - a.score)
+                .forEach(team => {
+                    const card = document.createElement('div');
+                    card.className = 'final-team-card';
+                    if (team.score === maxScore) {
+                        card.classList.add('winner');
+                    }
+                    card.innerHTML = `
+                        <div class="team-name">${team.name}</div>
+                        <div class="team-score">${team.score}</div>
+                    `;
+                    finalScores.appendChild(card);
+                });
+        }
+
+        function restartGameMidway() {
+            if (confirm('Are you sure you want to restart the game? All progress will be lost.')) {
+                localStorage.removeItem('teamQuizState');
+                location.reload();
+            }
+        }
+
+        function restartGame() {
+            localStorage.removeItem('teamQuizState');
+            location.reload();
+        }
+
+        function clearAllData() {
+            if (confirm('Are you sure you want to clear all data and start fresh?')) {
+                localStorage.removeItem('teamQuizState');
+                location.reload();
+            }
+        }
+    </script>
+    <!-- Bonus Team Selection Dialog -->
+<div id="bonusTeamDialog" style="
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.6);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+">
+  <div style="
+    background: white;
+    padding: 25px;
+    border-radius: 15px;
+    text-align: center;
+    width: 90%;
+    max-width: 300px;
+  ">
+    <h3 style="margin-bottom: 20px;">Which team answered?</h3>
+    <button onclick="assignBonusPoint(0)" style="margin: 10px;">Team 1</button>
+    <button onclick="assignBonusPoint(1)" style="margin: 10px;">Team 2</button>
+  </div>
+</div>
+
+</body>
+</html>
